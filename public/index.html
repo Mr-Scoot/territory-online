@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Territory: Ultimate Edition</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #1e1e2f; color: #fff; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 20px; overflow-x: hidden;}
+        h1 { margin-bottom: 5px; font-size: 2.5rem; text-shadow: 0 2px 5px rgba(0,0,0,0.5);}
+        
+        #main-menu, #waiting-screen { background-color: #2a2a40; padding: 40px; border-radius: 8px; border: 2px solid #444; margin-top: 10px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 8px 16px rgba(0,0,0,0.4);}
+        #main-menu input { width: 80%; padding: 10px; margin-bottom: 10px; font-size: 1.5rem; text-align: center; text-transform: uppercase; font-weight: bold; background-color: #1e1e2f; color: #fff; border: 2px solid #555; border-radius: 6px;}
+        .divider { margin: 25px 0; color: #a4b0be; font-weight: bold; position: relative; }
+        .divider::before, .divider::after { content: ''; position: absolute; top: 50%; width: 40%; height: 1px; background-color: #555; }
+        .divider::before { left: 0; } .divider::after { right: 0; }
+        
+        .room-banner { background-color: #1e90ff; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-weight: bold; font-size: 1.2rem; display: flex; justify-content: space-between; align-items: center;}
+
+        #loadout-screen { display: none; background-color: #2a2a40; padding: 20px; border-radius: 8px; border: 2px solid #444; margin-top: 10px; max-width: 800px; width: 100%; box-sizing: border-box; }
+        .flex-row { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px;}
+        .loadout-section { padding: 10px; background-color: #333; border-radius: 6px; flex: 1; min-width: 200px; }
+        .loadout-section h3 { margin-top: 0; margin-bottom: 10px; font-size: 1rem; }
+        .input-group { display: flex; justify-content: space-between; margin-bottom: 5px; align-items: center; font-size: 0.9rem; }
+        input[type="number"], select { width: 60px; padding: 4px; border-radius: 4px; border: 1px solid #555; background-color: #1e1e2f; color: white; text-align: center; }
+        input[type="text"].name-input { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 4px; border-radius: 4px; border: 1px solid #555; background-color: #1e1e2f; color: white; text-align: center; font-weight: bold; }
+        input[type="checkbox"] { transform: scale(1.2); }
+        
+        button { background-color: #2ed573; color: #1e1e2f; border: none; padding: 10px 20px; font-size: 1.1rem; font-weight: bold; border-radius: 5px; cursor: pointer; width: 100%; margin-top: 10px; transition: background-color 0.2s;}
+        button:hover { background-color: #26de81; }
+        .btn-blue { background-color: #1e90ff; color: white; }
+        .btn-blue:hover { background-color: #00a8ff; }
+        
+        #game-screen { display: none; flex-direction: column; align-items: center; width: 100%; }
+        #status-container { text-align: center; margin-bottom: 15px; padding: 15px 30px; background-color: #2a2a40; border-radius: 8px; border: 2px solid #444; min-width: 300px; display: flex; flex-direction: column; align-items: center;}
+        #status { font-size: 1.2rem; font-weight: bold; margin-bottom: 5px; }
+        #turn-details { font-size: 1rem; color: #a4b0be; min-height: 20px; }
+        #action-btn { display: none; margin-top: 10px; width: auto; padding: 8px 30px; }
+
+        .dice { width: 50px; height: 50px; background-color: #f1f2f6; border-radius: 10px; display: none; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 5px; margin-bottom: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.3), inset 0 -3px 5px rgba(0,0,0,0.1); }
+        .dice.rolling { animation: shakeRoll 0.4s ease-in-out; }
+        .dot { background-color: #2f3542; border-radius: 50%; width: 12px; height: 12px; justify-self: center; align-self: center; box-shadow: inset 0 2px 2px rgba(0,0,0,0.4); }
+        @keyframes shakeRoll { 0% { transform: rotate(0deg) scale(1); } 25% { transform: rotate(15deg) scale(1.1); } 50% { transform: rotate(-15deg) scale(0.9); } 75% { transform: rotate(15deg) scale(1.1); } 100% { transform: rotate(0deg) scale(1); } }
+
+        .explosion { background-color: #ff4757 !important; background-image: radial-gradient(circle, #ffa502 20%, #ff4757 80%) !important; box-shadow: 0 0 10px #ff4757, 0 0 20px #ffa502 !important; animation: boom 0.4s ease-out; border: none !important; z-index: 10; }
+        @keyframes boom { 0% { transform: scale(0.8); opacity: 0.8; } 50% { transform: scale(1.3); opacity: 1; border-radius: 50%; } 100% { transform: scale(1); opacity: 0; } }
+
+        .board { display: grid; gap: 2px; background-color: #333; padding: 4px; border-radius: 4px; }
+        .cell { background-color: #eee; cursor: pointer; border-radius: 2px; transition: background-color 0.1s; box-sizing: border-box; }
+        .cell:hover:not(.void):not(.portal) { filter: brightness(0.8); border: 2px solid white; }
+        
+        .p1 { background-color: #ff4757 !important; } .p2 { background-color: #1e90ff !important; }
+        .p3 { background-color: #2ed573 !important; } .p4 { background-color: #ffa502 !important; }
+        .p5 { background-color: #9c88ff !important; } .p6 { background-color: #00a8ff !important; }
+        .p7 { background-color: #fd79a8 !important; } .p8 { background-color: #e67e22 !important; }
+        
+        .wall { background-color: #2f3542 !important; cursor: not-allowed; } 
+        .void { background-color: #111 !important; cursor: default; border-radius: 0; box-shadow: inset 0 0 5px #000; }
+        
+        .bomb { background-color: #ff6348 !important; background-image: radial-gradient(#2f3542 25%, transparent 25%); background-size: 12px 12px; background-position: center; }
+        .bomb_v { background-color: #ff6348 !important; background-image: linear-gradient(90deg, transparent 35%, #2f3542 35%, #2f3542 65%, transparent 65%); }
+        .bomb_h { background-color: #ff6348 !important; background-image: linear-gradient(0deg, transparent 35%, #2f3542 35%, #2f3542 65%, transparent 65%); }
+        .portal { background-color: #38ada9 !important; background-image: radial-gradient(circle, #079992 30%, transparent 70%); border: 2px dashed #82ccdd; cursor: default; }
+
+        #inventory { margin-top: 15px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 900px; }
+        .player-score { background-color: #2a2a40; padding: 10px; border-radius: 6px; text-align: center; min-width: 120px; border-top: 4px solid #fff; transition: all 0.3s ease; }
+        .out-text { color: #ff4757; font-weight: bold; font-size: 1.1rem; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+
+    <h1>Territory</h1>
+    
+    <div id="main-menu">
+        <input type="text" id="player-name-input" placeholder="YOUR NAME (Optional)" maxlength="12" autocomplete="off" style="border-color: #2ed573;">
+        <div class="divider"></div>
+        <button class="btn-blue" onclick="createGame()">Create Game (Host)</button>
+        <div class="divider">OR</div>
+        <input type="text" id="join-code" placeholder="ENTER ROOM CODE" maxlength="5" autocomplete="off">
+        <button onclick="joinGame()">Join Game</button>
+        <div id="menu-error" style="color: #ff4757; margin-top: 15px; font-weight: bold;"></div>
+    </div>
+
+    <div id="waiting-screen" style="display: none;">
+        <h2 style="color: #2ed573;">Connected!</h2>
+        <h3>Room: <span id="wait-room-code" style="color: #1e90ff;"></span></h3>
+        <p>You are <strong id="wait-player-id"></strong></p>
+        <p style="color: #a4b0be; margin-top: 20px;">Waiting for Host to configure rules and start the game...</p>
+    </div>
+
+    <div id="loadout-screen">
+        <div class="room-banner">
+            <span>Room Code: <span id="host-room-code" style="letter-spacing: 2px; color: #fff;"></span></span>
+            <span style="font-size: 0.9rem;">Players in Lobby: <span id="lobby-count">1</span>/8</span>
+        </div>
+        
+        <h2 style="text-align: center; margin-top: 0;">Game Setup</h2>
+        
+        <div class="flex-row">
+            <div class="loadout-section">
+                <h3>Global Rules</h3>
+                <div class="input-group"><label>Total Players:</label><input type="number" id="cfg-players" value="2" min="1" max="8" onchange="buildPlayerConfigs()"></div>
+                <div class="input-group">
+                    <label>Map Size:</label>
+                    <select id="cfg-size">
+                        <option value="6">6x6 (Tiny)</option>
+                        <option value="12" selected>12x12 (Standard)</option>
+                        <option value="20">20x20 (Massive)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Map Layout:</label>
+                    <select id="cfg-map" style="width: 150px;">
+                        <option value="standard">Standard Open</option>
+                        <option value="quadrants">The Quadrants</option>
+                        <option value="hourglass">The Hourglass</option>
+                        <option value="portal">The Portal Chamber</option>
+                        <option value="colosseum">The Colosseum</option>
+                        <option value="archipelago">The Archipelago</option>
+                        <option value="grid">The Grid</option>
+                        <option value="divide">The Great Divide</option>
+                    </select>
+                </div>
+                <div class="input-group"><label>Bombs Destroy Walls</label><input type="checkbox" id="cfg-destructible-walls" checked></div>
+                <div class="input-group"><label>Chain Explosions</label><input type="checkbox" id="cfg-chain-explosions" checked></div>
+            </div>
+        </div>
+
+        <div id="player-configs" class="flex-row"></div>
+
+        <button onclick="startGame()">Start Game for All Players</button>
+    </div>
+
+    <div id="game-screen">
+        <div id="status-container">
+            <div id="dice-display" class="dice"></div>
+            <div id="status">Generating World...</div>
+            <div id="turn-details">Please wait.</div>
+            <button id="action-btn" onclick="rollDice()">Roll Dice</button>
+        </div>
+        <div class="board" id="board"></div>
+        <div id="inventory"></div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+
+    <script>
+        const socket = io(); 
+
+        // --- GLOBAL GAME DATA ---
+        let P_COLORS = ['#ff4757', '#1e90ff', '#2ed573', '#ffa502', '#9c88ff', '#00a8ff', '#fd79a8', '#e67e22'];
+        let P_NAMES = ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Cyan', 'Pink', 'Orange'];
+
+        // --- MULTIPLAYER CORE ---
+        let myRoomCode = null;
+        let myPlayerId = null;
+        let isHost = false;
+        let lobbyPlayerCount = 1;
+
+        const elMainMenu = document.getElementById('main-menu');
+        const elLoadout = document.getElementById('loadout-screen');
+        const elWaiting = document.getElementById('waiting-screen');
+        const elError = document.getElementById('menu-error');
+
+        function createGame() { 
+            let n = document.getElementById('player-name-input').value.trim();
+            if (n) P_NAMES[0] = n;
+            socket.emit('createGame'); 
+        }
+
+        function joinGame() {
+            const code = document.getElementById('join-code').value.trim();
+            if (code.length !== 5) { elError.innerText = "Code must be 5 letters."; return; }
+            socket.emit('joinGame', code);
+        }
+
+        socket.on('gameCreated', (data) => {
+            myRoomCode = data.roomCode;
+            myPlayerId = data.playerId;
+            isHost = true;
+            elMainMenu.style.display = 'none';
+            elLoadout.style.display = 'block';
+            document.getElementById('host-room-code').innerText = myRoomCode;
+        });
+
+        socket.on('gameJoined', (data) => {
+            myRoomCode = data.roomCode;
+            myPlayerId = data.playerId;
+            isHost = false;
+            
+            let n = document.getElementById('player-name-input').value.trim();
+            if (n) {
+                P_NAMES[myPlayerId - 1] = n; 
+                socket.emit('guestAction', { type: 'setName', name: n });
+            }
+
+            elMainMenu.style.display = 'none';
+            elWaiting.style.display = 'block';
+            document.getElementById('wait-room-code').innerText = myRoomCode;
+            document.getElementById('wait-player-id').innerText = `Player ${myPlayerId} (${P_NAMES[myPlayerId-1]})`;
+            document.getElementById('wait-player-id').style.color = P_COLORS[myPlayerId-1];
+        });
+
+        socket.on('playerJoined', (newPlayerId) => {
+            lobbyPlayerCount = newPlayerId;
+            document.getElementById('lobby-count').innerText = lobbyPlayerCount;
+            let playerInput = document.getElementById('cfg-players');
+            if (parseInt(playerInput.value) < lobbyPlayerCount) {
+                playerInput.value = lobbyPlayerCount;
+                buildPlayerConfigs(); 
+            }
+            const countDisplay = document.getElementById('lobby-count');
+            countDisplay.style.color = '#2ed573';
+            setTimeout(() => countDisplay.style.color = '#fff', 1000);
+        });
+
+        socket.on('errorMsg', (msg) => { elError.innerText = msg; });
+
+        // --- HOST BROADCAST SYSTEM ---
+        function broadcastState() {
+            if (!isHost) return;
+            try {
+                const state = {
+                    boardHTML: document.getElementById('board').innerHTML,
+                    inventoryHTML: document.getElementById('inventory').innerHTML,
+                    diceHTML: document.getElementById('dice-display').innerHTML,
+                    diceClass: document.getElementById('dice-display').className,
+                    diceDisplay: document.getElementById('dice-display').style.display, 
+                    currentPlayer: currentPlayer,
+                    totalPlayers: totalPlayers, // Sync player count
+                    playersData: players,       // Sync exact player data! (Eliminations, AI status)
+                    phase: phase,
+                    waitingForRoll: waitingForRoll,
+                    movesLeft: movesLeft,
+                    canFlip: canFlip,
+                    canDiagonal: canDiagonal,
+                    currentSetupStep: currentSetupStep,
+                    gridTemplateCols: document.getElementById('board').style.gridTemplateColumns,
+                    gridTemplateRows: document.getElementById('board').style.gridTemplateRows,
+                    pNames: P_NAMES 
+                };
+                socket.emit('hostSyncState', state);
+            } catch (err) {
+                console.error("Failed to broadcast state:", err);
+            }
+        }
+
+        // --- GUEST RECEIVER SYSTEM ---
+        socket.on('syncState', (state) => {
+            if (isHost) return; 
+
+            if (document.getElementById('waiting-screen').style.display !== 'none') {
+                document.getElementById('main-menu').style.display = 'none';
+                document.getElementById('waiting-screen').style.display = 'none';
+                document.getElementById('game-screen').style.display = 'flex';
+            }
+
+            P_NAMES = state.pNames || P_NAMES;
+            totalPlayers = state.totalPlayers || totalPlayers;
+            players = state.playersData || players;
+
+            document.getElementById('board').innerHTML = state.boardHTML;
+            document.getElementById('board').style.gridTemplateColumns = state.gridTemplateCols;
+            document.getElementById('board').style.gridTemplateRows = state.gridTemplateRows;
+            document.getElementById('inventory').innerHTML = state.inventoryHTML;
+            
+            document.getElementById('dice-display').innerHTML = state.diceHTML;
+            document.getElementById('dice-display').className = state.diceClass;
+            document.getElementById('dice-display').style.display = state.diceDisplay; 
+            
+            currentPlayer = state.currentPlayer;
+            phase = state.phase;
+            waitingForRoll = state.waitingForRoll;
+            movesLeft = state.movesLeft;
+            canFlip = state.canFlip;
+            canDiagonal = state.canDiagonal;
+            currentSetupStep = state.currentSetupStep;
+
+            updateUI(); 
+        });
+
+        socket.on('processGuestAction', (action) => {
+            if (!isHost) return;
+            if (action.playerId !== currentPlayer && action.type !== 'setName') return; 
+            
+            if (action.type === 'click') {
+                let targetCell = getCell(action.r, action.c);
+                if (targetCell) handleCellClick(targetCell, null, true); 
+            } else if (action.type === 'roll') {
+                rollDice(true);
+            } else if (action.type === 'setName') {
+                P_NAMES[action.playerId - 1] = action.name;
+                if (phase === 'loadout') buildPlayerConfigs();
+                broadcastState();
+            }
+        });
+
+        // GLOBAL EVENT DELEGATION
+        document.getElementById('board').addEventListener('click', (e) => {
+            if (e.target.classList.contains('cell')) {
+                handleCellClick(e.target, e); 
+            }
+        });
+
+        
+        // --- EXISTING GAME LOGIC ---
+        let totalPlayers = 2;
+        let boardSize = 12;
+        let rules = { destructibleWalls: true, chainExplosions: true };
+        let players = {}; 
+        
+        let phase = 'loadout'; 
+        let setupQueue = [];
+        let currentSetupStep = null; 
+        
+        let currentPlayer = 1;
+        let movesLeft = 0;
+        let canFlip = false;
+        let canDiagonal = false;
+        let waitingForRoll = true;
+        let isAnimating = false; 
+
+        function updateName(id, val) {
+            if (!isHost) return;
+            P_NAMES[id - 1] = val.trim() || `Player ${id}`;
+            broadcastState();
+        }
+
+        function buildPlayerConfigs() {
+            totalPlayers = parseInt(document.getElementById('cfg-players').value) || 2;
+            if (totalPlayers < 1) totalPlayers = 1; if (totalPlayers > 8) totalPlayers = 8;
+            
+            const container = document.getElementById('player-configs');
+            container.innerHTML = '';
+            
+            for (let i = 1; i <= totalPlayers; i++) {
+                let isAILabeled = (i > lobbyPlayerCount) ? 'checked' : ''; 
+                let isNetworkStr = i <= lobbyPlayerCount ? '(Network)' : '(Local)';
+                if (i === 1) isNetworkStr = '(You)';
+
+                let box = document.createElement('div');
+                box.className = 'loadout-section';
+                box.style.borderTop = `4px solid ${P_COLORS[i-1]}`;
+                box.innerHTML = `
+                    <h3>Player ${i} <span style="font-size:0.8rem; color:#a4b0be;">${isNetworkStr}</span></h3>
+                    <input type="text" class="name-input" value="${P_NAMES[i-1]}" onchange="updateName(${i}, this.value)" ${i <= lobbyPlayerCount && i !== 1 ? 'disabled' : ''}>
+                    <div class="input-group"><label>AI Controlled</label><input type="checkbox" id="p${i}-ai" ${isAILabeled}></div>
+                    <div class="input-group"><label>Walls:</label><input type="number" id="p${i}-walls" value="3" min="0"></div>
+                    <div class="input-group"><label>Square Bombs:</label><input type="number" id="p${i}-bombs" value="1" min="0"></div>
+                    <div class="input-group"><label>V-Bombs:</label><input type="number" id="p${i}-vbombs" value="1" min="0"></div>
+                    <div class="input-group"><label>H-Bombs:</label><input type="number" id="p${i}-hbombs" value="1" min="0"></div>
+                `;
+                container.appendChild(box);
+            }
+        }
+        buildPlayerConfigs(); 
+
+        function startGame() {
+            try {
+                boardSize = parseInt(document.getElementById('cfg-size').value) || 12;
+                rules.destructibleWalls = document.getElementById('cfg-destructible-walls').checked;
+                rules.chainExplosions = document.getElementById('cfg-chain-explosions').checked;
+                
+                const invContainer = document.getElementById('inventory');
+                invContainer.innerHTML = '';
+                
+                let tempInv = {};
+                for (let i = 1; i <= totalPlayers; i++) {
+                    players[i] = { isAI: document.getElementById(`p${i}-ai`).checked, isEliminated: false };
+                    tempInv[i] = {
+                        wall: parseInt(document.getElementById(`p${i}-walls`).value) || 0,
+                        bomb: parseInt(document.getElementById(`p${i}-bombs`).value) || 0,
+                        bomb_v: parseInt(document.getElementById(`p${i}-vbombs`).value) || 0,
+                        bomb_h: parseInt(document.getElementById(`p${i}-hbombs`).value) || 0
+                    };
+                    
+                    let scoreBox = document.createElement('div');
+                    scoreBox.className = 'player-score';
+                    scoreBox.id = `p${i}-scorebox`;
+                    scoreBox.style.borderTopColor = P_COLORS[i-1];
+                    scoreBox.innerHTML = `<strong>${P_NAMES[i-1]} ${players[i].isAI ? '(AI)' : ''}</strong><br>Squares: <span id="p${i}-count">0</span>`;
+                    invContainer.appendChild(scoreBox);
+                }
+
+                setupQueue = [];
+                
+                let itemOrder = ['wall', 'bomb', 'bomb_v', 'bomb_h'];
+                let placing = true;
+                while(placing) {
+                    placing = false;
+                    for (let p = 1; p <= totalPlayers; p++) {
+                        for (let item of itemOrder) {
+                            if (tempInv[p][item] > 0) {
+                                setupQueue.push({ player: p, item: item });
+                                tempInv[p][item]--;
+                                placing = true;
+                                break; 
+                            }
+                        }
+                    }
+                }
+
+                for (let p = 1; p <= totalPlayers; p++) setupQueue.push({ player: p, item: 'start' });
+
+                document.getElementById('loadout-screen').style.display = 'none';
+                document.getElementById('game-screen').style.display = 'flex';
+
+                generateBoard();
+                processNextSetupStep();
+            } catch (err) {
+                console.error("Error during game start:", err);
+            }
+        }
+
+        function getMapLayout(type, size) {
+            let voids = []; let portals = [];
+            let mid = Math.floor(size/2);
+
+            if (type === 'quadrants') {
+                let q = Math.floor(size/3);
+                for(let i=1; i<=q; i++) {
+                    voids.push(`${q},${i}`); voids.push(`${i},${q}`); 
+                    voids.push(`${q},${size-1-i}`); voids.push(`${i},${size-1-q}`); 
+                    voids.push(`${size-1-q},${i}`); voids.push(`${size-1-i},${q}`); 
+                    voids.push(`${size-1-q},${size-1-i}`); voids.push(`${size-1-i},${size-1-q}`); 
+                }
+            } else if (type === 'hourglass') {
+                let gap = Math.max(1, Math.floor(size/6));
+                for(let r=0; r<size; r++) {
+                    let indent = Math.max(0, mid - Math.abs(mid - r) - gap);
+                    for(let c=0; c<indent; c++) { voids.push(`${r},${c}`); voids.push(`${r},${size-1-c}`); }
+                }
+            } else if (type === 'portal') {
+                for (let r=0; r<size; r++) { voids.push(`${r},${mid}`); voids.push(`${r},${mid-1}`); }
+                portals.push(`${Math.floor(size/2)},${Math.floor((mid-1) / 2)}`);
+                portals.push(`${Math.floor(size/2)},${mid + Math.floor((size-mid) / 2)}`);
+            } 
+            else if (type === 'colosseum') {
+                let innerRadius = Math.floor(size / 4);
+                for (let r = mid - innerRadius; r < mid + innerRadius; r++) {
+                    for (let c = mid - innerRadius; c < mid + innerRadius; c++) {
+                        voids.push(`${r},${c}`);
+                    }
+                }
+            } 
+            else if (type === 'archipelago') {
+                for (let i = 0; i < size; i++) {
+                    voids.push(`${mid},${i}`); voids.push(`${mid-1},${i}`); 
+                    voids.push(`${i},${mid}`); voids.push(`${i},${mid-1}`); 
+                }
+                let qMid = Math.floor(size / 4);
+                let qMidHigh = size - qMid - 1;
+                portals.push(`${qMid},${qMid}`);       
+                portals.push(`${qMid},${qMidHigh}`);   
+                portals.push(`${qMidHigh},${qMid}`);   
+                portals.push(`${qMidHigh},${qMidHigh}`);
+            } 
+            else if (type === 'grid') {
+                for (let r = 1; r < size; r += 3) {
+                    for (let c = 1; c < size; c += 3) {
+                        voids.push(`${r},${c}`);
+                    }
+                }
+            } 
+            else if (type === 'divide') {
+                for (let i = 0; i < size; i++) {
+                    if (i !== Math.floor(size/4) && i !== Math.floor(size * 0.75)) {
+                        voids.push(`${i},${i}`);
+                        voids.push(`${i},${i+1}`); 
+                    }
+                }
+            }
+            return { voids: new Set(voids), portals: new Set(portals) };
+        }
+
+        function generateBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = ''; 
+            
+            let cellSize = boardSize === 20 ? 25 : (boardSize === 6 ? 60 : 40);
+            board.style.gridTemplateColumns = `repeat(${boardSize}, ${cellSize}px)`;
+            board.style.gridTemplateRows = `repeat(${boardSize}, ${cellSize}px)`;
+
+            let mapType = document.getElementById('cfg-map').value;
+            let layout = getMapLayout(mapType, boardSize);
+
+            for (let r = 0; r < boardSize; r++) {
+                for (let c = 0; c < boardSize; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = r; cell.dataset.col = c;
+                    cell.style.width = `${cellSize}px`; cell.style.height = `${cellSize}px`;
+                    
+                    if (layout.voids.has(`${r},${c}`)) cell.classList.add('void');
+                    else if (layout.portals.has(`${r},${c}`)) cell.classList.add('portal');
+                    
+                    board.appendChild(cell);
+                }
+            }
+        }
+
+        function renderDice(num) {
+            const diceDisplay = document.getElementById('dice-display');
+            diceDisplay.innerHTML = '';
+            if (num === '?') {
+                diceDisplay.innerHTML = '<div style="grid-column: 1 / span 3; grid-row: 1 / span 3; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: bold; color: #2f3542;">?</div>';
+                return;
+            }
+            
+            const dotPositions = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+            for(let i=0; i<9; i++) {
+                let dot = document.createElement('div');
+                if(dotPositions[num] && dotPositions[num].includes(i)) dot.classList.add('dot');
+                diceDisplay.appendChild(dot);
+            }
+        }
+
+        function eliminatePlayer(reason) {
+            document.getElementById('turn-details').innerText = `${P_NAMES[currentPlayer-1]} ${reason}`;
+            players[currentPlayer].isEliminated = true;
+            movesLeft = 0;
+            updateUI();
+            checkWinCondition();
+            if (phase !== 'game_over') {
+                setTimeout(nextTurn, 1500); 
+            }
+        }
+
+        function rollDice(isGuestRequest = false) {
+            if (!isHost) {
+                if (currentPlayer === myPlayerId) socket.emit('guestAction', { type: 'roll' });
+                return;
+            }
+
+            if (!isGuestRequest) {
+                let isMyTurn = (currentPlayer === myPlayerId);
+                let isLocalHumanTurn = (currentPlayer > lobbyPlayerCount && players[currentPlayer] && !players[currentPlayer].isAI);
+                
+                if (!isMyTurn && !isLocalHumanTurn) {
+                    return; 
+                }
+            }
+
+            if (isAnimating) return;
+            waitingForRoll = false;
+            document.getElementById('action-btn').style.display = 'none';
+            document.getElementById('dice-display').classList.add('rolling');
+
+            let scrambleInterval = setInterval(() => { 
+                renderDice(Math.floor(Math.random() * 6) + 1); 
+                broadcastState(); 
+            }, 80);
+
+            setTimeout(() => {
+                clearInterval(scrambleInterval);
+                document.getElementById('dice-display').classList.remove('rolling');
+                
+                let roll = Math.floor(Math.random() * 6) + 1;
+                renderDice(roll);
+
+                if (roll === 1 || roll === 2) { movesLeft = roll; canFlip = true; canDiagonal = false; }
+                else if (roll === 3) { movesLeft = 3; canFlip = false; canDiagonal = true; }
+                else { movesLeft = roll; canFlip = false; canDiagonal = false; }
+
+                if (!hasValidMoves()) { 
+                    eliminatePlayer("has no valid moves and is ELIMINATED!");
+                    return;
+                }
+                
+                updateUI();
+                triggerAI(); 
+            }, 400); 
+        }
+
+        function processNextSetupStep() {
+            currentSetupStep = setupQueue.shift();
+            if (!currentSetupStep) {
+                phase = 'play';
+                currentPlayer = 1;
+                waitingForRoll = true;
+                updateUI();
+                triggerAI();
+                return;
+            }
+            phase = 'setup';
+            currentPlayer = currentSetupStep.player;
+            updateUI();
+            triggerAI();
+        }
+
+        function updateUI() {
+            try {
+                if (phase === 'loadout') return;
+
+                for (let i = 1; i <= totalPlayers; i++) {
+                    let count = document.querySelectorAll(`.cell.p${i}`).length;
+                    let scoreBox = document.getElementById(`p${i}-scorebox`);
+                    
+                    if (scoreBox) {
+                        let isAI = (players[i] && players[i].isAI) ? '(AI)' : '';
+                        if (players[i] && players[i].isEliminated) {
+                            scoreBox.innerHTML = `<strong>${P_NAMES[i-1]} ${isAI}</strong><br><span class="out-text">OUT</span>`;
+                            scoreBox.style.opacity = '0.4';
+                            scoreBox.style.filter = 'grayscale(100%)';
+                        } else {
+                            scoreBox.innerHTML = `<strong>${P_NAMES[i-1]} ${isAI}</strong><br>Squares: <span>${count}</span>`;
+                            scoreBox.style.opacity = '1';
+                            scoreBox.style.filter = 'none';
+                        }
+                    }
+                }
+
+                let safePlayerId = currentPlayer || 1;
+                let name = P_NAMES[safePlayerId - 1];
+                let isAI = players[safePlayerId] ? players[safePlayerId].isAI : false;
+                let displayColor = `<span style="color:${P_COLORS[safePlayerId - 1]}">${name}</span>`;
+
+                const diceDisplay = document.getElementById('dice-display');
+                const statusDisplay = document.getElementById('status');
+                const turnDetails = document.getElementById('turn-details');
+                const actionBtn = document.getElementById('action-btn');
+
+                if (phase === 'setup' && currentSetupStep) {
+                    diceDisplay.style.display = 'none'; 
+                    let itemNames = { 'wall': 'a Wall', 'bomb': 'a Square Bomb', 'bomb_v': 'a V-Bomb', 'bomb_h': 'an H-Bomb', 'start': 'Starting Square' };
+                    statusDisplay.innerHTML = `${displayColor}: Place ${itemNames[currentSetupStep.item]}`;
+                    turnDetails.innerText = isAI ? "AI is placing..." : "Click an empty square.";
+                    actionBtn.style.display = 'none';
+                } else if (phase === 'play') {
+                    diceDisplay.style.display = 'grid'; 
+                    
+                    let canIRoll = false;
+                    if (currentPlayer === myPlayerId && !isAI) canIRoll = true;
+                    if (isHost && currentPlayer > lobbyPlayerCount && !isAI) canIRoll = true;
+
+                    if (waitingForRoll) {
+                        renderDice('?'); 
+                        statusDisplay.innerHTML = `${displayColor}'s Turn`;
+                        
+                        if (canIRoll) {
+                            turnDetails.innerText = "Roll the dice to start your turn.";
+                            actionBtn.style.display = 'inline-block';
+                            actionBtn.innerText = 'Roll Dice';
+                        } else {
+                            turnDetails.innerText = isAI ? "AI is thinking..." : `Waiting for ${name} to roll...`;
+                            actionBtn.style.display = 'none';
+                        }
+                    } else {
+                        statusDisplay.innerHTML = `${displayColor} is moving`;
+                        let extraInfo = canFlip ? " (Can Flip!)" : (canDiagonal ? " (Diagonals Unlocked!)" : "");
+                        turnDetails.innerText = `Moves left: ${movesLeft} ${extraInfo}`;
+                        actionBtn.style.display = 'none';
+                    }
+                } else if (phase === 'game_over') {
+                    diceDisplay.style.display = 'none';
+                    actionBtn.style.display = 'none';
+                }
+                
+                if (isHost) broadcastState();
+
+            } catch (err) {
+                console.error("UI Update Failed:", err);
+            }
+        }
+
+        function getCell(r, c) { return document.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`); }
+
+        function hasPortalAccess(playerId) {
+            let portals = document.querySelectorAll('.portal');
+            for (let p of portals) {
+                if (isAdjacentToOwn(parseInt(p.dataset.row), parseInt(p.dataset.col), playerId, false, true)) return true;
+            }
+            return false;
+        }
+
+        function isAdjacentToOwn(r, c, playerId, checkDiagonal, ignorePortals = false) {
+            let connectedToPortal = !ignorePortals ? hasPortalAccess(playerId) : false;
+            let isNextToPortal = false;
+
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue; 
+                    if (!checkDiagonal && Math.abs(dr) === 1 && Math.abs(dc) === 1) continue; 
+                    let nr = r + dr; let nc = c + dc;
+                    if (nr >= 0 && nr < boardSize && nc >= 0 && nc < boardSize) {
+                        let neighbor = getCell(nr, nc);
+                        if (!neighbor) continue;
+                        if (neighbor.classList.contains(`p${playerId}`)) return true; 
+                        if (!ignorePortals && neighbor.classList.contains('portal')) isNextToPortal = true;
+                    }
+                }
+            }
+            if (!ignorePortals && connectedToPortal && isNextToPortal) return true; 
+            return false;
+        }
+
+        function isValidMove(cell) {
+            let r = parseInt(cell.dataset.row); let c = parseInt(cell.dataset.col);
+            if (cell.classList.contains('void') || cell.classList.contains('wall') || cell.classList.contains('portal') || cell.classList.contains(`p${currentPlayer}`)) return false; 
+            
+            let isEnemy = false;
+            for(let i=1; i<=8; i++) { if(i !== currentPlayer && cell.classList.contains(`p${i}`)) isEnemy = true; }
+            if (isEnemy && !canFlip) return false; 
+            
+            return isAdjacentToOwn(r, c, currentPlayer, canDiagonal);
+        }
+
+        function hasValidMoves() {
+            let cells = document.querySelectorAll('.cell');
+            for (let cell of cells) { if (isValidMove(cell)) return true; }
+            return false;
+        }
+
+        function simulateBomb(startType, startR, startC, aiPlayerId) {
+            let bombsQueue = [{type: startType, r: startR, c: startC}];
+            let processedBombs = new Set();
+            let allTargets = new Set();
+            let score = 0;
+
+            while (bombsQueue.length > 0) {
+                let current = bombsQueue.shift();
+                let bKey = `${current.r},${current.c}`;
+                if (processedBombs.has(bKey)) continue;
+                processedBombs.add(bKey);
+
+                let targets = [];
+                if (current.type === 'bomb') {
+                    for (let r = current.r - 1; r <= current.r + 1; r++) {
+                        for (let c = current.c - 1; c <= current.c + 1; c++) targets.push({r, c});
+                    }
+                } else if (current.type === 'bomb_v') {
+                    for (let r = 0; r < boardSize; r++) targets.push({r, c: current.c});
+                } else if (current.type === 'bomb_h') {
+                    for (let c = 0; c < boardSize; c++) targets.push({r: current.r, c});
+                }
+
+                for (let t of targets) {
+                    if (t.r >= 0 && t.r < boardSize && t.c >= 0 && t.c < boardSize) {
+                        let cell = getCell(t.r, t.c);
+                        if (!cell || cell.classList.contains('void') || cell.classList.contains('portal')) continue; 
+                        if (!rules.destructibleWalls && cell.classList.contains('wall')) continue; 
+                        
+                        if (!allTargets.has(cell)) {
+                            allTargets.add(cell);
+                            if (cell.classList.contains(`p${aiPlayerId}`)) score -= 50; 
+                            else if (cell.className.includes('p')) score += 20; 
+                        }
+
+                        if (rules.chainExplosions) {
+                            let tKey = `${t.r},${t.c}`;
+                            if (!processedBombs.has(tKey)) {
+                                if (cell.classList.contains('bomb')) bombsQueue.push({type: 'bomb', r: t.r, c: t.c});
+                                else if (cell.classList.contains('bomb_v')) bombsQueue.push({type: 'bomb_v', r: t.r, c: t.c});
+                                else if (cell.classList.contains('bomb_h')) bombsQueue.push({type: 'bomb_h', r: t.r, c: t.c});
+                            }
+                        }
+                    }
+                }
+            }
+            return score;
+        }
+
+        function detonateBomb(startType, startR, startC) {
+            return new Promise((resolve) => {
+                isAnimating = true;
+                
+                let bombsQueue = [{type: startType, r: startR, c: startC}];
+                let processedBombs = new Set();
+                let allTargets = new Set();
+
+                while (bombsQueue.length > 0) {
+                    let current = bombsQueue.shift();
+                    let bKey = `${current.r},${current.c}`;
+                    if (processedBombs.has(bKey)) continue;
+                    processedBombs.add(bKey);
+
+                    let targets = [];
+                    if (current.type === 'bomb') {
+                        for (let r = current.r - 1; r <= current.r + 1; r++) {
+                            for (let c = current.c - 1; c <= current.c + 1; c++) targets.push({r, c});
+                        }
+                    } else if (current.type === 'bomb_v') {
+                        for (let r = 0; r < boardSize; r++) targets.push({r, c: current.c});
+                    } else if (current.type === 'bomb_h') {
+                        for (let c = 0; c < boardSize; c++) targets.push({r: current.r, c});
+                    }
+
+                    for (let t of targets) {
+                        if (t.r >= 0 && t.r < boardSize && t.c >= 0 && t.c < boardSize) {
+                            let cell = getCell(t.r, t.c);
+                            if (!cell || cell.classList.contains('void') || cell.classList.contains('portal')) continue; 
+                            if (!rules.destructibleWalls && cell.classList.contains('wall')) continue; 
+                            
+                            allTargets.add(cell);
+
+                            if (rules.chainExplosions) {
+                                let tKey = `${t.r},${t.c}`;
+                                if (!processedBombs.has(tKey)) {
+                                    if (cell.classList.contains('bomb')) bombsQueue.push({type: 'bomb', r: t.r, c: t.c});
+                                    else if (cell.classList.contains('bomb_v')) bombsQueue.push({type: 'bomb_v', r: t.r, c: t.c});
+                                    else if (cell.classList.contains('bomb_h')) bombsQueue.push({type: 'bomb_h', r: t.r, c: t.c});
+                                }
+                            }
+                        }
+                    }
+                }
+
+                for (let cell of allTargets) { cell.classList.add('explosion'); }
+                if (isHost) broadcastState(); 
+
+                setTimeout(() => {
+                    for (let cell of allTargets) { cell.className = 'cell'; }
+                    isAnimating = false;
+                    resolve();
+                }, 400); 
+            });
+        }
+
+        function checkWinCondition() {
+            let activePlayers = 0;
+            
+            for(let i=1; i<=totalPlayers; i++) { 
+                let count = document.querySelectorAll(`.cell.p${i}`).length;
+                if(count === 0 && phase === 'play') {
+                    if (players[i]) players[i].isEliminated = true;
+                }
+                if(players[i] && !players[i].isEliminated) {
+                    activePlayers++; 
+                }
+            }
+
+            let emptyCount = document.querySelectorAll('.cell:not([class*="p"]):not(.wall):not(.bomb):not(.bomb_v):not(.bomb_h):not(.portal):not(.void)').length;
+
+            if (activePlayers <= 1 || emptyCount === 0) {
+                let scores = [];
+                for(let i=1; i<=totalPlayers; i++) scores.push({id: i, count: document.querySelectorAll(`.cell.p${i}`).length});
+                scores.sort((a,b) => b.count - a.count);
+                
+                phase = 'game_over';
+                
+                let tie = scores.length > 1 && scores[0].count === scores[1].count;
+                let statusDisplay = document.getElementById('status');
+                if (tie && scores[0].count > 0) {
+                    statusDisplay.innerHTML = `Game Over! It's a Tie! (${scores[0].count} squares)`;
+                } else {
+                    statusDisplay.innerHTML = `Game Over! <span style="color:${P_COLORS[scores[0].id-1]}">${P_NAMES[scores[0].id-1]}</span> Wins!`;
+                }
+
+                document.getElementById('turn-details').innerText = "Refresh to play again!";
+                updateUI();
+            }
+        }
+
+        function nextTurn() {
+            if (phase === 'game_over') return;
+            waitingForRoll = true; 
+            
+            let attempts = 0;
+            do {
+                currentPlayer = (currentPlayer % totalPlayers) + 1;
+                attempts++;
+                if (attempts > totalPlayers) break; 
+            } while (players[currentPlayer] && players[currentPlayer].isEliminated);
+
+            updateUI(); checkWinCondition();
+            if (phase !== 'game_over') triggerAI();
+        }
+
+        function triggerAI() {
+            if (!isHost) return; 
+            if (!players[currentPlayer] || !players[currentPlayer].isAI || phase === 'game_over' || isAnimating) return;
+            
+            if (phase === 'setup') setTimeout(doAISetupMove, 10); 
+            else if (phase === 'play') {
+                if (waitingForRoll) setTimeout(rollDice, 300); 
+                else if (movesLeft > 0) setTimeout(doAIPlayMove, 150); 
+            }
+        }
+
+        function doAISetupMove() {
+            if (phase !== 'setup' || isAnimating) return;
+            let emptyCells = Array.from(document.querySelectorAll('.cell')).filter(c => c.classList.length === 1);
+            
+            if (emptyCells.length > 0) {
+                let bestMove = null;
+                let highestScore = -Infinity;
+                let mid = boardSize / 2;
+
+                for (let cell of emptyCells) {
+                    let score = 0;
+                    let r = parseInt(cell.dataset.row); let c = parseInt(cell.dataset.col);
+                    
+                    if (currentSetupStep && currentSetupStep.item === 'start') {
+                        let distToCenter = Math.abs(r - mid) + Math.abs(c - mid);
+                        
+                        let distToOthers = 100; 
+                        let otherStarts = document.querySelectorAll('.cell[class*="p"]');
+                        for (let os of otherStarts) {
+                            if (os.classList.length === 2) { 
+                                let d = Math.abs(r - parseInt(os.dataset.row)) + Math.abs(c - parseInt(os.dataset.col));
+                                if (d < distToOthers) distToOthers = d;
+                            }
+                        }
+                        if (otherStarts.length === 0) distToOthers = 0; 
+                        
+                        let distToBomb = 100;
+                        let bombs = document.querySelectorAll('.bomb, .bomb_v, .bomb_h');
+                        for (let b of bombs) {
+                            let d = Math.abs(r - parseInt(b.dataset.row)) + Math.abs(c - parseInt(b.dataset.col));
+                            if (d < distToBomb) distToBomb = d;
+                        }
+                        if (bombs.length === 0) distToBomb = 0;
+
+                        score += distToCenter * 2 + distToOthers * 10 + distToBomb * 5;
+                    } 
+                    else if (currentSetupStep && currentSetupStep.item === 'wall') {
+                        let adjWalls = 0;
+                        for (let dr = -1; dr <= 1; dr++) {
+                            for (let dc = -1; dc <= 1; dc++) {
+                                let n = getCell(r+dr, c+dc);
+                                if (n && n.classList.contains('wall')) adjWalls++;
+                            }
+                        }
+                        if (adjWalls > 0) score -= 50; 
+
+                        let distToCenter = Math.abs(r - mid) + Math.abs(c - mid);
+                        if (distToCenter > 2 && distToCenter < mid) score += 10; 
+                    }
+                    else if (currentSetupStep && currentSetupStep.item.includes('bomb')) {
+                        let adjBombs = 0;
+                        for (let dr = -2; dr <= 2; dr++) {
+                            for (let dc = -2; dc <= 2; dc++) {
+                                let n = getCell(r+dr, c+dc);
+                                if (n && (n.classList.contains('bomb') || n.classList.contains('bomb_v') || n.classList.contains('bomb_h'))) adjBombs++;
+                            }
+                        }
+                        if (adjBombs > 0) score -= 500; 
+
+                        let distToCenter = Math.abs(r - mid) + Math.abs(c - mid);
+                        score += (boardSize - distToCenter) * 5; 
+                    }
+
+                    score += Math.random() * 5; 
+
+                    if (score > highestScore) { highestScore = score; bestMove = cell; }
+                }
+
+                handleCellClick(bestMove, null); 
+            } else {
+                processNextSetupStep(); 
+            }
+        }
+
+        function doAIPlayMove() {
+            if (movesLeft <= 0 || phase === 'game_over' || isAnimating) return;
+            let validCells = Array.from(document.querySelectorAll('.cell')).filter(c => isValidMove(c));
+            
+            if (validCells.length > 0) {
+                let bestMove = null;
+                let highestScore = -Infinity;
+
+                for (let cell of validCells) {
+                    let score = 0;
+                    let r = parseInt(cell.dataset.row); let c = parseInt(cell.dataset.col);
+
+                    let enemyAdj = 0;
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            let n = getCell(r+dr, c+dc);
+                            if (n && n.className.includes('p') && !n.classList.contains(`p${currentPlayer}`)) enemyAdj++;
+                        }
+                    }
+
+                    if (canFlip && cell.className.includes('p') && !cell.classList.contains(`p${currentPlayer}`)) {
+                        score += 100; 
+                    } else if (!canFlip && enemyAdj > 0) {
+                        score -= 30 * enemyAdj; 
+                    }
+
+                    let openNeighbors = 0;
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            let neighbor = getCell(r + dr, c + dc);
+                            if (neighbor && neighbor.classList.length === 1) openNeighbors++;
+                        }
+                    }
+                    score += (openNeighbors * 5);
+
+                    let bType = null;
+                    if (cell.classList.contains('bomb')) bType = 'bomb';
+                    if (cell.classList.contains('bomb_v')) bType = 'bomb_v';
+                    if (cell.classList.contains('bomb_h')) bType = 'bomb_h';
+                    
+                    if (bType) {
+                        let bombScore = simulateBomb(bType, r, c, currentPlayer);
+                        if (bombScore < 0) score -= 1000; 
+                        else score += bombScore * 2; 
+                    }
+
+                    score += Math.random() * 5;
+
+                    if (score > highestScore) { highestScore = score; bestMove = cell; }
+                }
+                
+                handleCellClick(bestMove, null);
+            } else {
+                eliminatePlayer("has no valid moves and is ELIMINATED!");
+            }
+        }
+
+        async function handleCellClick(cell, e = null, isGuestRequest = false) {
+            if (phase === 'game_over' || phase === 'loadout' || cell.classList.contains('void') || isAnimating) return;
+            
+            if (!isHost) {
+                if (currentPlayer === myPlayerId) {
+                    socket.emit('guestAction', { type: 'click', r: cell.dataset.row, c: cell.dataset.col });
+                }
+                return; 
+            }
+
+            if (!isGuestRequest) {
+                let isMyTurn = (currentPlayer === myPlayerId);
+                let isLocalHumanTurn = (currentPlayer > lobbyPlayerCount && players[currentPlayer] && !players[currentPlayer].isAI);
+                
+                if (!isMyTurn && !isLocalHumanTurn) {
+                    return; 
+                }
+            }
+
+            if (players[currentPlayer] && players[currentPlayer].isAI && e && e.isTrusted) return; 
+
+            if (phase === 'setup') {
+                if (cell.classList.length > 1) return; 
+                let itemClass = currentSetupStep.item;
+                if (itemClass === 'start') itemClass = `p${currentPlayer}`;
+                cell.classList.add(itemClass);
+                
+                updateUI();
+                processNextSetupStep();
+                return;
+            }
+
+            if (phase === 'play') {
+                if (waitingForRoll || movesLeft <= 0) return;
+
+                if (isValidMove(cell)) {
+                    let r = parseInt(cell.dataset.row); let c = parseInt(cell.dataset.col);
+
+                    if (cell.classList.contains('bomb')) await detonateBomb('bomb', r, c);
+                    else if (cell.classList.contains('bomb_v')) await detonateBomb('bomb_v', r, c);
+                    else if (cell.classList.contains('bomb_h')) await detonateBomb('bomb_h', r, c);
+                    else { cell.className = 'cell'; cell.classList.add(`p${currentPlayer}`); }
+
+                    movesLeft--; 
+                    
+                    updateUI(); checkWinCondition();
+
+                    if (movesLeft === 0 && phase !== 'game_over') {
+                        nextTurn();
+                    } else if (movesLeft > 0 && !hasValidMoves()) {
+                        eliminatePlayer("got trapped mid-turn and is ELIMINATED!");
+                    } else {
+                        triggerAI(); 
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
